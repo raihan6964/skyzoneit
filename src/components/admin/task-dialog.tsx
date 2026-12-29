@@ -510,9 +510,9 @@ export function TaskDialog({
                   {...register("text_reviews")}
                 />
                 <p className="text-xs text-muted-foreground">
-                  One review per line (numbering is stripped before workers see
-                  it). Each review is given to only one worker — marked used
-                  when they copy it.
+                  One review per line (numbering is stripped and duplicate lines
+                  are ignored). Each review is given to only one worker —
+                  marked used when they copy it.
                 </p>
                 {errors.text_reviews && (
                   <p className="text-xs text-destructive">

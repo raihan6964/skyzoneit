@@ -88,12 +88,22 @@ export function dailyEndAfterStart(data: {
 // "3 - nice") into clean review lines with the numbering stripped. Blank
 // lines are dropped. A number only counts as numbering when followed by a
 // delimiter (., ), -, —, :), so a review like "5 stars, loved it" is kept.
+// Exact duplicates are removed: task_text_reviews has a (task_id, review)
+// primary key, so repeated lines would otherwise break the sync.
 export function parseTextReviews(raw: string | null | undefined): string[] {
   if (!raw) return [];
-  return raw
-    .split(/\r?\n/)
-    .map((line) => line.replace(/^\s*\d+\s*[.)\-–—:]\s*/, "").trim())
-    .filter((line) => line.length > 0);
+  const seen = new Set<string>();
+  const reviews: string[] = [];
+  for (const line of raw.split(/\r?\n/)) {
+    const review = line
+      .replace(/^\s*\d+\s*[.)\-–—:]\s*/, "")
+      .trim();
+    if (review.length > 0 && !seen.has(review)) {
+      seen.add(review);
+      reviews.push(review);
+    }
+  }
+  return reviews;
 }
 
 const taskFormObject = z.object({
@@ -108,7 +118,7 @@ const taskFormObject = z.object({
   per_user_limit: optionalPositiveInt,
   generation_mode: z.enum(["prompt", "text"]).optional().default("prompt"),
   ai_prompt: z.string().trim().max(20000).optional().default(""),
-  text_reviews: z.string().trim().max(50000).optional().default(""),
+  text_reviews: z.string().trim().max(300000).optional().default(""),
   fixed_user_mode: z.boolean().optional().default(false),
   fixed_users: z
     .array(

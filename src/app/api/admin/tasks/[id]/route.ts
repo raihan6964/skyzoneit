@@ -14,6 +14,7 @@ import { syncTextReviewPool } from "@/lib/text-reviews";
 import { syncTaskFixedUsers } from "@/lib/fixed-users";
 import type { Task } from "@/lib/types";
 
+export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
 export async function PATCH(
@@ -24,7 +25,15 @@ export async function PATCH(
     await requireAdmin();
     const { id } = await ctx.params;
     const admin = createAdminClient();
-    const body = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      throw new ApiError("Invalid JSON body");
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      throw new ApiError("Invalid request body");
+    }
 
     const parsed = taskFormPatchSchema.safeParse(body);
     if (!parsed.success) {

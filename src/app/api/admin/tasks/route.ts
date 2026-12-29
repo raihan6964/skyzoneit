@@ -9,6 +9,7 @@ import { syncTextReviewPool } from "@/lib/text-reviews";
 import { syncTaskFixedUsers } from "@/lib/fixed-users";
 import type { Task } from "@/lib/types";
 
+export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
 function normalizeTaskInput(body: unknown) {
@@ -96,7 +97,12 @@ export async function POST(request: NextRequest) {
   return withApi(async () => {
     await requireAdmin();
     const admin = createAdminClient();
-    const body = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      throw new ApiError("Invalid JSON body");
+    }
     const { value, payload } = normalizeTaskInput(body);
     const task = unwrap(
       await admin.from("tasks").insert(payload).select("*").single()

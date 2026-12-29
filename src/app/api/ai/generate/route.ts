@@ -3,6 +3,7 @@ import { withApi, requireUser } from "@/lib/api";
 import { ApiError } from "@/lib/error";
 import { generateReviewText } from "@/lib/groq";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { fetchTaskTextReviews } from "@/lib/text-reviews";
 import { parseTextReviews, generateReviewSchema } from "@/lib/validations";
 
 export const maxDuration = 60;
@@ -91,17 +92,7 @@ export async function POST(request: NextRequest) {
         throw new ApiError("No reviews available for this app yet", 400);
       }
 
-      const { data: usedRows, error: usedError } = await admin
-        .from("task_text_reviews")
-        .select("review")
-        .eq("task_id", task.id)
-        .not("used_at", "is", null);
-
-      if (usedError) {
-        throw new ApiError("Could not check review availability", 502);
-      }
-
-      const used = new Set((usedRows ?? []).map((row) => row.review));
+      const used = new Set(await fetchTaskTextReviews(admin, task.id, { onlyUsed: true }));
       const available = pool.filter((entry) => !used.has(entry));
       if (available.length === 0) {
         throw new ApiError(

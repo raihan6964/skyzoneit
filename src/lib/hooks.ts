@@ -38,12 +38,23 @@ export async function postJson<T>(
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      const json = await response.json().catch(() => null);
+      const text = await response.text();
+      let json: unknown = null;
+      try {
+        json = text ? JSON.parse(text) : null;
+      } catch {
+        // Non-JSON response (e.g. an HTML/proxy error page).
+      }
       if (!response.ok) {
-        throw new Error(
-          (json as { error?: string } | null)?.error ||
-            `Request failed (${response.status})`
-        );
+        const apiError =
+          json && typeof json === "object" && "error" in json
+            ? (json as { error?: unknown }).error
+            : undefined;
+        const detail = typeof apiError === "string" && apiError ? apiError : "";
+        const fallback = text.trim()
+          ? `Request failed (${response.status}): ${text.trim().slice(0, 160)}`
+          : `Request failed (${response.status})`;
+        throw new Error(detail || fallback);
       }
       if (json === null) {
         // Response arrived but body was unreadable — treat as transient.
